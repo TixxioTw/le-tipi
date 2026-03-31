@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Le Tipi — La Tribu de Torcé</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- LEFT SIDEBAR (desktop only) -->
+  <aside class="left-sidebar" id="left-sidebar">
+    <div class="ls-logo"><span>⛺</span><h2>Le Tipi</h2></div>
+    <div class="ls-section">
+      <button class="ls-item active" id="nav-blog" onclick="nav('blog')"><span class="ls-icon">📰</span><span>Blog général</span></button>
+    </div>
+    <div class="ls-section">
+      <div class="ls-label">Cahier de vie</div>
+      <div id="ls-enfants"></div>
+    </div>
+    <div class="ls-bottom">
+      <div class="ls-user" id="ls-user"></div>
+      <button class="ls-item" id="btn-admin" style="display:none" onclick="toggleAdmin()"><span class="ls-icon">⚙️</span><span>Administration</span></button>
+      <button class="ls-item" onclick="logout()"><span class="ls-icon">🚪</span><span>Déconnexion</span></button>
+    </div>
+  </aside>
+
+  <!-- MOBILE TOP BAR -->
+  <nav class="m-topbar">
+    <span class="m-topbar-logo">⛺</span>
+    <h2 id="m-title">Le Tipi</h2>
+    <button class="m-topbar-btn" id="m-admin-btn" style="display:none" onclick="toggleAdmin()">⚙️</button>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main" id="main">
+    <div class="page-hd"><h1 id="pg-title">📰 Blog général</h1><p id="pg-sub" class="pg-sub">Toutes les publications du centre</p></div>
+
+    <button class="new-trigger" id="new-trigger" style="display:none" onclick="toggleForm()">
+      <span>✍️</span><span>Créer une publication</span><span class="new-arrow" id="new-arrow">▼</span>
+    </button>
+
+    <div class="new-card" id="new-form" style="display:none">
+      <form onsubmit="createPost(event)">
+        <div class="fg"><label>Titre</label><input type="text" id="p-titre" placeholder="Qu'avez-vous fait aujourd'hui ?" required></div>
+        <div class="fg"><label>Contenu</label><textarea id="p-contenu" rows="3" placeholder="Racontez la journée..." required></textarea></div>
+        <div class="fg" id="tag-grp" style="display:none"><label>Taguer des enfants</label><div class="tag-picker" id="tag-picker"></div></div>
+        <div class="upload-area"><span class="upload-ico">📸</span><span class="upload-txt">Photos / vidéos</span><input type="file" id="p-medias" multiple accept="image/*,video/*" onchange="prevMedia(this)"></div>
+        <div class="media-prev" id="media-prev"></div>
+        <div style="display:flex;gap:8px"><button type="submit" class="btn bf" id="btn-pub" style="flex:1">Publier</button><button type="button" class="btn bg" onclick="toggleForm()">Annuler</button></div>
+        <p id="val-notice" style="display:none;text-align:center;margin-top:8px;color:var(--tm);font-size:.8rem;font-weight:600">⏳ Soumise à validation</p>
+      </form>
+    </div>
+
+    <div id="mod-sec" style="display:none">
+      <div class="mod-hd" onclick="toggleMod()"><div class="mod-hd-l"><span>⏳</span><h3>En attente</h3><span class="mod-count" id="mod-count">0</span></div><span class="mod-arrow" id="mod-arrow">▼</span></div>
+      <div class="mod-list" id="mod-list"></div>
+    </div>
+
+    <div id="feed"></div>
+    <div class="empty" id="empty" style="display:none"><span class="empty-ico">🏕️</span><h3 id="empty-t">Aucune publication</h3><p id="empty-p">Les aventures apparaîtront ici !</p></div>
+  </main>
+
+  <!-- ADMIN PANEL (slide right) -->
+  <div class="ap-overlay" id="ap-overlay" onclick="closeAdmin()"></div>
+  <aside class="ap" id="ap">
+    <div class="ap-hd"><h2>⚙️ Administration</h2><button class="ap-close" onclick="closeAdmin()">✕</button></div>
+    <nav class="ap-tabs"><button class="ap-tab active" onclick="aTab('fam',this)">👨‍👩‍👧‍👦 Familles</button><button class="ap-tab" onclick="aTab('anim',this)">🎨 Équipe</button></nav>
+    <div class="ap-body" id="at-fam"><div class="ap-body-hd"><h3>Familles</h3><button class="btn bf btn-sm" onclick="openM('m-fam')">+ Nouvelle</button></div><div id="a-fam"></div></div>
+    <div class="ap-body" id="at-anim" style="display:none"><div class="ap-body-hd"><h3>Équipe</h3><button class="btn bf btn-sm" onclick="openM('m-anim')">+ Nouveau</button></div><div id="a-anim"></div></div>
+  </aside>
+
+  <!-- MOBILE BOTTOM TABS -->
+  <nav class="btabs" id="btabs">
+    <button class="btab active" id="bt-blog" onclick="nav('blog')"><span class="bt-ico">📰</span><span class="bt-lbl">Blog</span></button>
+    <button class="btab" id="bt-cahier" onclick="openSheet('cahier')"><span class="bt-ico">📖</span><span class="bt-lbl">Cahiers</span></button>
+    <button class="btab" id="bt-new" style="display:none" onclick="toggleForm()"><span class="bt-ico bt-plus">✍️</span><span class="bt-lbl">Publier</span></button>
+    <button class="btab" id="bt-profile" onclick="openSheet('profile')"><span class="bt-ico">👤</span><span class="bt-lbl">Profil</span></button>
+  </nav>
+
+  <!-- MOBILE SHEETS -->
+  <div class="sheet-bg" id="sh-bg" onclick="closeSheets()"></div>
+  <div class="sheet" id="sh-cahier"><div class="sheet-bar"></div><h3 class="sheet-t">📖 Cahiers de vie</h3><div id="sh-enfants"></div></div>
+  <div class="sheet" id="sh-profile"><div class="sheet-bar"></div><h3 class="sheet-t">👤 Mon compte</h3><div id="sh-profile-c"></div><button class="btn bg btn-full" style="margin-top:12px" onclick="logout()">🚪 Déconnexion</button></div>
+</div>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lb" onclick="this.classList.remove('active')"><img id="lb-img" src=""></div>
+
+<!-- MODALS -->
+<div class="mo" id="m-fam"><div class="mo-box"><h3>👨‍👩‍👧‍👦 Nouvelle famille</h3><form onsubmit="addFam(event)"><div class="fg"><label>Nom de famille</label><input type="text" id="f-nom" required></div><div class="fg"><label>Enfants</label><div id="f-enf"><div class="f-row"><input type="text" placeholder="Prénom" class="ep" required><input type="number" placeholder="Âge" class="ea" min="1" max="18"></div></div><button type="button" class="btn bg btn-sm" onclick="addEnfRow()">+ Enfant</button></div><div class="mo-act"><button type="button" class="btn bg" onclick="closeM('m-fam')">Annuler</button><button type="submit" class="btn bf">Créer</button></div></form></div></div>
+
+<div class="mo" id="m-anim"><div class="mo-box"><h3>🎨 Nouveau membre</h3><form onsubmit="addAnim(event)"><div class="fg"><label>Prénom</label><input type="text" id="a-prenom" required oninput="updId()"></div><div class="fg"><label>Nom</label><input type="text" id="a-nom2" required oninput="updId()"></div><div class="fg"><label>Mot de passe</label><input type="password" id="a-pw" minlength="4" required></div><div class="fg"><div class="tog-row"><input type="checkbox" class="tog" id="a-val" checked><label for="a-val">Validation des publications</label></div></div><div class="fg"><div class="tog-row"><input type="checkbox" class="tog" id="a-adm"><label for="a-adm">Administrateur</label></div></div><p style="color:var(--tm);font-size:.8rem;margin-top:-4px">Identifiant : <strong id="id-prev" style="color:var(--f)">prenom.nom</strong></p><div class="mo-act"><button type="button" class="btn bg" onclick="closeM('m-anim')">Annuler</button><button type="submit" class="btn bf">Créer</button></div></form></div></div>
+
+<div class="mo" id="m-code"><div class="mo-box" style="text-align:center"><h3>🎉 Créé !</h3><p style="color:var(--tl);margin-bottom:14px" id="m-code-label"></p><div class="code-box" id="m-code-val"></div><p id="m-code-extra" style="margin-top:8px;font-size:.85rem;color:var(--f);font-weight:700"></p><button class="btn bf btn-full" style="margin-top:14px" onclick="copyTxt(document.getElementById('m-code-val').textContent+(document.getElementById('m-code-extra').textContent?' — '+document.getElementById('m-code-extra').textContent:''))">📋 Copier</button><button class="btn bg btn-full" style="margin-top:8px" onclick="closeM('m-code')">Fermer</button></div></div>
+
+<div class="toast-c" id="toast-c"></div>
+
+<script>
+let U=null, enfants=[], selEnf=new Set(), selFiles=[], formOpen=false, modOpen=true, curView='blog', curEnfant=null;
+
+async function init(){
+  try{ const r=await fetch('/api/auth/me'); const d=await r.json(); if(!d.user){location.href='/';return;} U=d.user;
+    renderUser(); setupUI(); await loadEnfants(); loadPosts();
+  }catch{location.href='/';}
+}
+
+function setupUI(){
+  const isA=U.type!=='famille';
+  if(isA){el('new-trigger').style.display='flex';el('bt-new').style.display='flex';if(U.besoin_validation&&!U.is_admin)el('val-notice').style.display='block';}
+  if(U.is_admin){el('btn-admin').style.display='flex';el('m-admin-btn').style.display='flex';el('mod-sec').style.display='block';loadMod();loadAFam();}
+}
+
+function renderUser(){
+  const ini=U.type==='famille'?U.nom[0].toUpperCase():U.prenom[0].toUpperCase();
+  const name=U.type==='famille'?`Famille ${U.nom}`:`${U.prenom} ${U.nom}`;
+  const col=U.avatar_color||'#2d6341';
+  const role=U.is_admin?'Admin':U.type==='animateur'?'Animateur':'';
+  el('ls-user').innerHTML=`<div class="av" style="background:${col}">${ini}</div><div class="ls-user-info"><strong>${name}</strong>${role?`<span class="role-tag">${role}</span>`:''}</div>`;
+  el('sh-profile-c').innerHTML=`<div style="display:flex;align-items:center;gap:12px;padding:12px 0"><div class="av" style="background:${col};width:44px;height:44px;font-size:1rem">${ini}</div><div><strong style="font-size:1.05rem">${name}</strong>${role?`<br><span class="role-tag">${role}</span>`:''}</div></div>`;
+}
+
+// ENFANTS
+async function loadEnfants(){
+  enfants=await fetch('/api/publications/enfants').then(r=>r.json());
+  renderSidebar(); renderPicker();
+}
+
+function renderSidebar(){
+  const c=el('ls-enfants');
+  if(!enfants.length){c.innerHTML='<p class="ls-empty">Aucun enfant</p>';return;}
+  const grp={}; enfants.forEach(e=>{(grp[e.famille_nom]=grp[e.famille_nom]||[]).push(e);});
+  let h=''; const multi=Object.keys(grp).length>1;
+  Object.entries(grp).forEach(([fam,enfs])=>{
+    if(U.type!=='famille'&&multi) h+=`<div class="ls-grp">${esc(fam)}</div>`;
+    enfs.forEach(e=>{
+      const col=eCol(e.id); const act=curView===String(e.id)?' active':'';
+      h+=`<button class="ls-item enav${act}" data-eid="${e.id}" onclick="nav('${e.id}')"><div class="enav-av" style="background:${col}">${e.prenom[0]}</div><div class="enav-info"><span class="enav-name">${esc(e.prenom)} ${esc(e.nom)}</span>${e.age?`<span class="enav-age">${e.age} ans</span>`:''}</div></button>`;
+    });
+  });
+  c.innerHTML=h;
+}
+
+function renderPicker(){
+  if(!enfants.length||U.type==='famille'){el('tag-grp').style.display='none';return;}
+  el('tag-grp').style.display='block';
+  el('tag-picker').innerHTML=enfants.map(e=>{
+    const col=eCol(e.id);
+    return `<label class="tp-opt" data-id="${e.id}"><input type="checkbox" value="${e.id}" onchange="togTag(${e.id})"><span class="tp-chip" style="--cc:${col}">${e.prenom[0]}</span><span>${esc(e.prenom)} ${esc(e.nom)}</span></label>`;
+  }).join('');
+}
+
+function renderMobileEnfants(){
+  const c=el('sh-enfants');
+  if(!enfants.length){c.innerHTML='<p style="text-align:center;color:var(--tm);padding:20px">Aucun enfant</p>';return;}
+  c.innerHTML=enfants.map(e=>{
+    const col=eCol(e.id); const act=curView===String(e.id)?' active':'';
+    return `<button class="sh-enf${act}" onclick="nav('${e.id}');closeSheets()"><div class="enav-av" style="background:${col}">${e.prenom[0]}</div><div class="sh-enf-info"><strong>${esc(e.prenom)} ${esc(e.nom)}</strong>${e.age?`<span>${e.age} ans</span>`:''}</div>${curView===String(e.id)?'<span style="color:var(--f)">✓</span>':''}</button>`;
+  }).join('');
+}
+
+function togTag(id){ selEnf.has(id)?selEnf.delete(id):selEnf.add(id); }
+function eCol(id){ const c=['#E17055','#6C5CE7','#00B894','#0984E3','#FDCB6E','#E84393','#00CEC9']; return c[id%c.length]; }
+
+// NAV
+function nav(v){
+  curView=v; closeSheets();
+  document.querySelectorAll('.ls-item').forEach(n=>n.classList.remove('active'));
+  document.querySelectorAll('.btab').forEach(t=>t.classList.remove('active'));
+  if(v==='blog'){
+    el('nav-blog').classList.add('active'); el('bt-blog').classList.add('active');
+    el('pg-title').textContent='📰 Blog général'; el('pg-sub').textContent='Toutes les publications';
+    el('empty-t').textContent='Aucune publication'; el('empty-p').textContent='Les aventures apparaîtront ici !';
+    el('m-title').textContent='Le Tipi'; curEnfant=null;
+    if(U&&U.is_admin) el('mod-sec').style.display='block';
+  } else {
+    const e=enfants.find(x=>String(x.id)===String(v)); if(!e) return; curEnfant=e;
+    const btn=document.querySelector(`.enav[data-eid="${v}"]`); if(btn) btn.classList.add('active');
+    el('bt-cahier').classList.add('active');
+    el('pg-title').textContent=`📖 ${e.prenom} ${e.nom}`;
+    el('pg-sub').textContent=`Cahier de vie${e.age?' · '+e.age+' ans':''}`;
+    el('empty-t').textContent="Pas encore d'entrées"; el('empty-p').textContent=`Le cahier de ${e.prenom} se remplira !`;
+    el('m-title').textContent=e.prenom; el('mod-sec').style.display='none';
+  }
+  loadPosts(); window.scrollTo(0,0); renderSidebar();
+}
+
+// POSTS
+async function loadPosts(){
+  let url='/api/publications'; if(curView!=='blog') url+=`?enfant_id=${curView}`;
+  const posts=await fetch(url).then(r=>r.json());
+  if(!posts.length){el('feed').innerHTML='';el('empty').style.display='block';return;}
+  el('empty').style.display='none';
+  el('feed').innerHTML=posts.map((p,i)=>renderPost(p,i)).join('');
+}
+
+function renderPost(p,idx){
+  const ini=p.anim_prenom[0];
+  const date=new Date(p.created_at+'Z').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+  let media='';
+  if(p.medias&&p.medias.length){
+    const gc=p.medias.length>=3?'g3':p.medias.length===2?'g2':'g1';
+    media=`<div class="pm"><div class="pm-grid ${gc}">${p.medias.slice(0,4).map(m=>m.type==='video'?`<video src="${m.filename}" controls preload="metadata"></video>`:`<img src="${m.filename}" onclick="el('lb-img').src='${m.filename}';el('lb').classList.add('active')" loading="lazy">`).join('')}</div></div>`;
+  }
+  // Cahier de vie banner + enfant chips
+  let cahierBanner='';
+  if(p.enfants_tags&&p.enfants_tags.length){
+    const names=p.enfants_tags.map(e=>e.prenom).join(', ');
+    cahierBanner=`<div class="cdv-banner">
+      <div class="cdv-banner-label"><span>📖</span> Cahier de vie</div>
+      <div class="cdv-chips">${p.enfants_tags.map(e=>`<button class="cdv-chip" style="--cc:${eCol(e.id)}" onclick="nav('${e.id}')"><span class="cdv-chip-dot" style="background:${eCol(e.id)}"></span>${e.prenom} ${e.nom[0]}.</button>`).join('')}</div>
+    </div>`;
+  }
+  const emojis=['❤️','😍','😂','👏','🎉','💪'];
+  let reacts=(p.reactions||[]).map(r=>{const a=p.user_reactions&&p.user_reactions.includes(r.emoji);return `<button class="rbtn${a?' act':''}" onclick="react(${p.id},'${r.emoji}')"><span>${r.emoji}</span> ${r.count}</button>`;}).join('');
+  let coms=(p.commentaires||[]).map(c=>{
+    const ci=c.auteur_nom[0]; const cd=new Date(c.created_at+'Z').toLocaleDateString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    const bg=c.auteur_type==='famille'?'#3a7d52':'#2d6341';
+    return `<div class="com"><div class="com-av" style="background:${bg}">${ci}</div><div class="com-bub"><div class="com-name">${esc(c.auteur_nom)}</div><div class="com-txt">${esc(c.contenu)}</div><div class="com-date">${cd}</div></div></div>`;
+  }).join('');
+  const del=U.is_admin?`<button class="p-del" onclick="delPost(${p.id})">🗑️</button>`:'';
+  return `<div class="pcard${p.enfants_tags&&p.enfants_tags.length?' pcard-cdv':''}" style="animation-delay:${idx*.06}s">
+    ${cahierBanner}
+    <div class="p-hd"><div class="av" style="background:${p.avatar_color||'#2d6341'}">${ini}</div><div class="p-auth"><h4>${p.anim_prenom} ${p.anim_nom}</h4><span class="p-date">${date}</span></div>${del}</div>
+    <div class="p-body"><h3>${esc(p.titre)}</h3><p>${esc(p.contenu)}</p></div>${media}
+    <div class="p-act">${reacts}<div class="rpick"><button class="rbtn radd" onclick="this.nextElementSibling.classList.toggle('show')">+</button><div class="rpick-dd">${emojis.map(e=>`<button onclick="react(${p.id},'${e}')">${e}</button>`).join('')}</div></div></div>
+    <div class="p-coms"><div class="com-list">${coms}</div><div class="com-form"><input placeholder="Commentaire..." id="ci-${p.id}" onkeypress="if(event.key==='Enter')comment(${p.id})"><button onclick="comment(${p.id})">➤</button></div></div>
+  </div>`;
+}
+
+// FORM
+function toggleForm(){
+  formOpen=!formOpen; el('new-form').style.display=formOpen?'block':'none'; el('new-arrow').textContent=formOpen?'▲':'▼';
+  if(formOpen&&curEnfant){selEnf.clear();selEnf.add(curEnfant.id);const cb=document.querySelector(`.tp-opt[data-id="${curEnfant.id}"] input`);if(cb)cb.checked=true;}
+  if(formOpen)el('p-titre').focus();
+}
+
+function prevMedia(inp){
+  selFiles=Array.from(inp.files);const c=el('media-prev');c.innerHTML='';
+  selFiles.forEach((f,i)=>{const d=document.createElement('div');d.className='mp-item';const u=URL.createObjectURL(f);
+    d.innerHTML=f.type.startsWith('video/')?`<video src="${u}"></video><button class="mp-rm" onclick="rmMedia(${i})">✕</button>`:`<img src="${u}"><button class="mp-rm" onclick="rmMedia(${i})">✕</button>`;c.appendChild(d);});
+}
+function rmMedia(i){selFiles.splice(i,1);const inp=el('p-medias');const dt=new DataTransfer();selFiles.forEach(f=>dt.items.add(f));inp.files=dt.files;prevMedia(inp);}
+
+async function createPost(e){
+  e.preventDefault();const btn=el('btn-pub');btn.innerHTML='<span class="spinner"></span>';btn.disabled=true;
+  const fd=new FormData();fd.append('titre',el('p-titre').value);fd.append('contenu',el('p-contenu').value);fd.append('enfants_ids',JSON.stringify([...selEnf]));
+  const files=el('p-medias').files;for(let i=0;i<files.length;i++)fd.append('medias',files[i]);
+  try{const r=await fetch('/api/publications',{method:'POST',body:fd});const d=await r.json();
+    if(d.success){el('p-titre').value='';el('p-contenu').value='';el('p-medias').value='';el('media-prev').innerHTML='';selFiles=[];selEnf.clear();
+      document.querySelectorAll('.tp-opt input').forEach(c=>c.checked=false);toggleForm();
+      toast(d.statut==='en_attente'?'Envoyée en modération !':'Publication créée !',d.statut==='en_attente'?'w':'s');
+      if(d.statut==='en_attente'&&U.is_admin)loadMod();loadPosts();}
+  }catch{toast('Erreur','e');}
+  btn.innerHTML='Publier';btn.disabled=false;
+}
+
+// REACTIONS & COMMENTS
+async function react(id,em){document.querySelectorAll('.rpick-dd.show').forEach(d=>d.classList.remove('show'));await fetch(`/api/publications/${id}/reactions`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({emoji:em})});loadPosts();}
+async function comment(id){const inp=el(`ci-${id}`);const t=inp.value.trim();if(!t)return;await fetch(`/api/publications/${id}/commentaires`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contenu:t})});inp.value='';loadPosts();}
+async function delPost(id){if(!confirm('Supprimer ?'))return;await fetch(`/api/publications/${id}`,{method:'DELETE'});toast('Supprimée');loadPosts();}
+
+// MODERATION
+function toggleMod(){modOpen=!modOpen;el('mod-list').style.display=modOpen?'block':'none';el('mod-arrow').textContent=modOpen?'▲':'▼';}
+async function loadMod(){
+  const pubs=await fetch('/api/admin/publications/pending').then(r=>r.json());
+  el('mod-count').textContent=pubs.length;el('mod-count').style.display=pubs.length?'inline-flex':'none';
+  if(!pubs.length){el('mod-list').innerHTML='<p style="text-align:center;color:var(--tm);padding:16px;font-weight:600">🎉 Rien en attente</p>';return;}
+  el('mod-list').innerHTML=pubs.map(p=>{
+    const date=new Date(p.created_at+'Z').toLocaleDateString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+    let med='';if(p.medias&&p.medias.length)med=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">${p.medias.map(m=>m.type==='video'?`<video src="${m.filename}" controls style="max-height:100px;border-radius:8px"></video>`:`<img src="${m.filename}" style="max-height:100px;border-radius:8px;object-fit:cover">`).join('')}</div>`;
+    return `<div class="pend"><div class="pend-hd"><div class="av" style="background:${p.avatar_color||'#2d6341'};width:28px;height:28px;font-size:.65rem">${p.anim_prenom[0]}</div><div><strong style="font-size:.85rem">${p.anim_prenom} ${p.anim_nom}</strong><span style="display:block;color:var(--tm);font-size:.72rem">${date}</span></div></div>
+    <h4 style="font-size:.95rem;margin:6px 0 2px">${esc(p.titre)}</h4><p style="color:var(--tl);font-size:.85rem;white-space:pre-wrap">${esc(p.contenu)}</p>${med}
+    <div class="pend-act"><button class="btn bf btn-sm" onclick="approve(${p.id})">✓ Valider</button><button class="btn bd btn-sm" onclick="reject(${p.id})">✕ Refuser</button></div></div>`;
+  }).join('');
+}
+async function approve(id){await fetch(`/api/admin/publications/${id}/approve`,{method:'POST'});toast('Validée !');loadMod();loadPosts();}
+async function reject(id){if(!confirm('Refuser ?'))return;await fetch(`/api/admin/publications/${id}/reject`,{method:'POST'});toast('Refusée','w');loadMod();}
+
+// ADMIN PANEL
+function toggleAdmin(){el('ap').classList.toggle('open');el('ap-overlay').classList.toggle('open');}
+function closeAdmin(){el('ap').classList.remove('open');el('ap-overlay').classList.remove('open');}
+function aTab(t,btn){document.querySelectorAll('.ap-body').forEach(b=>b.style.display='none');el(`at-${t}`).style.display='block';document.querySelectorAll('.ap-tab').forEach(b=>b.classList.remove('active'));btn.classList.add('active');if(t==='fam')loadAFam();if(t==='anim')loadAAnim();}
+
+async function loadAFam(){
+  const f=await fetch('/api/admin/familles').then(r=>r.json());const c=el('a-fam');
+  if(!f.length){c.innerHTML='<p style="text-align:center;color:var(--tm);padding:20px">Aucune famille</p>';return;}
+  c.innerHTML=f.map(f=>`<div class="ai">
+    <div class="ai-top">
+      <div><strong style="font-size:.92rem">Famille ${esc(f.nom)}</strong></div>
+      <button class="btn bd btn-sm" style="padding:3px 8px" onclick="delFam(${f.id})" title="Supprimer">✕</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;margin:8px 0">
+      <span class="code-box" style="font-size:.92rem;padding:4px 12px">${f.code}</span>
+      <button class="btn bg btn-sm" style="font-size:.68rem;padding:4px 8px" onclick="resetCodeFam(${f.id})">🔄 Nouveau code</button>
+    </div>
+    <div class="enf-list">
+      ${f.enfants.map(e=>`<span class="enf-tag">👧 ${esc(e.prenom)} ${esc(e.nom)}${e.age?' ('+e.age+')':''}<button class="enf-rm" onclick="delEnf(${e.id})">✕</button></span>`).join('')}
+      <button class="btn bg btn-sm" style="padding:2px 8px;font-size:.7rem" onclick="promptEnf(${f.id})">+ Enfant</button>
+    </div>
+  </div>`).join('');
+}
+
+async function loadAAnim(){
+  const a=await fetch('/api/admin/animateurs').then(r=>r.json());const c=el('a-anim');
+  if(!a.length){c.innerHTML='<p style="text-align:center;color:var(--tm);padding:20px">Aucun membre</p>';return;}
+  c.innerHTML=a.map(a=>{
+    const isSelf=a.id===U.id;
+    const codeColor=a.code_actif?'var(--s)':'var(--tm)';
+    const codeLabel=a.code_actif?'actif':'inactif';
+    return `<div class="ai">
+      <div class="ai-top">
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="av" style="background:${a.avatar_color};width:32px;height:32px;font-size:.72rem">${a.prenom[0]}</div>
+          <div>
+            <strong style="font-size:.9rem">${esc(a.prenom)} ${esc(a.nom)}</strong>
+            ${a.is_admin?'<span class="role-tag" style="margin-left:4px">Admin</span>':'<span class="role-tag" style="margin-left:4px;background:var(--tl)">Animateur</span>'}
+            <span style="display:block;font-size:.75rem;color:var(--tm);margin-top:2px">${esc(a.identifiant)}</span>
+          </div>
+        </div>
+        ${!isSelf?`<button class="btn bd btn-sm" style="padding:3px 8px" onclick="delAnim(${a.id})" title="Supprimer">✕</button>`:''}
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;margin:8px 0 4px">
+        <span class="code-box" style="font-size:.88rem;padding:3px 10px">${a.code}</span>
+        <span style="font-size:.72rem;font-weight:700;color:${codeColor}">● ${codeLabel}</span>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap">
+        <button class="btn bg btn-sm" style="font-size:.7rem" onclick="togVal(${a.id})">${a.besoin_validation?'🔒 Validation: OUI':'🔓 Validation: NON'}</button>
+        <button class="btn bg btn-sm" style="font-size:.7rem" onclick="togCode(${a.id})">${a.code_actif?'🟢 Code: ACTIF':'🔴 Code: INACTIF'}</button>
+        <button class="btn bg btn-sm" style="font-size:.7rem" onclick="resetCodeAnim(${a.id})">🔄 Nouveau code</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function addEnfRow(){const c=el('f-enf');const d=document.createElement('div');d.className='f-row';d.innerHTML=`<input type="text" placeholder="Prénom" class="ep" required><input type="number" placeholder="Âge" class="ea" min="1" max="18"><button type="button" style="background:none;border:none;color:var(--d);cursor:pointer;font-size:1rem" onclick="this.parentElement.remove()">✕</button>`;c.appendChild(d);}
+async function addFam(e){e.preventDefault();const nom=el('f-nom').value;const enfants=[];document.querySelectorAll('.ep').forEach((p,i)=>{if(p.value.trim()){const ages=document.querySelectorAll('.ea');enfants.push({prenom:p.value.trim(),age:ages[i]?.value?parseInt(ages[i].value):null});}});const r=await fetch('/api/admin/familles',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nom,enfants})});const d=await r.json();if(d.success){closeM('m-fam');el('m-code-label').textContent='Code de connexion famille :';el('m-code-val').textContent=d.code;el('m-code-extra').textContent='';openM('m-code');el('f-nom').value='';el('f-enf').innerHTML='<div class="f-row"><input type="text" placeholder="Prénom" class="ep" required><input type="number" placeholder="Âge" class="ea" min="1" max="18"></div>';loadAFam();loadEnfants();}}
+async function promptEnf(id){const p=prompt("Prénom :");if(!p)return;const a=prompt("Âge (optionnel) :");await fetch(`/api/admin/familles/${id}/enfants`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prenom:p,nom:'',age:a?parseInt(a):null})});loadAFam();loadEnfants();toast('Ajouté !');}
+async function delFam(id){if(!confirm('Supprimer ?'))return;await fetch(`/api/admin/familles/${id}`,{method:'DELETE'});loadAFam();loadEnfants();toast('Supprimée');}
+async function delEnf(id){if(!confirm('Retirer ?'))return;await fetch(`/api/admin/enfants/${id}`,{method:'DELETE'});loadAFam();loadEnfants();}
+
+function updId(){const p=(el('a-prenom').value||'prenom').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'');const n=(el('a-nom2').value||'nom').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'');el('id-prev').textContent=`${p}.${n}`;}
+async function addAnim(e){e.preventDefault();const r=await fetch('/api/admin/animateurs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prenom:el('a-prenom').value,nom:el('a-nom2').value,password:el('a-pw').value,besoin_validation:el('a-val').checked,is_admin:el('a-adm').checked})});const d=await r.json();if(d.success){closeM('m-anim');el('m-code-label').textContent='Identifiants :';el('m-code-val').textContent=d.code;el('m-code-extra').textContent=d.identifiant;openM('m-code');el('a-prenom').value='';el('a-nom2').value='';el('a-pw').value='';el('a-val').checked=true;el('a-adm').checked=false;loadAAnim();}else toast(d.error||'Erreur','e');}
+async function delAnim(id){if(!confirm('Supprimer ?'))return;await fetch(`/api/admin/animateurs/${id}`,{method:'DELETE'});loadAAnim();toast('Supprimé');}
+async function togVal(id){await fetch(`/api/admin/animateurs/${id}/validation`,{method:'PATCH'});loadAAnim();toast('Modifié');}
+async function togCode(id){await fetch(`/api/admin/animateurs/${id}/code`,{method:'PATCH'});loadAAnim();toast('Modifié');}
+async function resetCodeAnim(id){
+  if(!confirm('Générer un nouveau code pour ce membre ?'))return;
+  const r=await fetch(`/api/admin/animateurs/${id}/reset-code`,{method:'PATCH'});
+  const d=await r.json();
+  if(d.success){loadAAnim();toast('Nouveau code : '+d.code);}
+}
+async function resetCodeFam(id){
+  if(!confirm('Générer un nouveau code pour cette famille ?'))return;
+  const r=await fetch(`/api/admin/familles/${id}/reset-code`,{method:'PATCH'});
+  const d=await r.json();
+  if(d.success){loadAFam();toast('Nouveau code : '+d.code);}
+}
+
+// SHEETS
+function openSheet(name){el(`sh-${name}`).classList.add('open');el('sh-bg').classList.add('open');if(name==='cahier')renderMobileEnfants();}
+function closeSheets(){document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open'));el('sh-bg').classList.remove('open');}
+
+// MODALS
+function openM(id){el(id).classList.add('active');}
+function closeM(id){el(id).classList.remove('active');}
+document.querySelectorAll('.mo').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('active');}));
+
+// UTILS
+function el(id){return document.getElementById(id);}
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function copyTxt(t){navigator.clipboard.writeText(t);toast('Copié !');}
+async function logout(){await fetch('/api/auth/logout',{method:'POST'});location.href='/';}
+function toast(m,t='s'){const c=el('toast-c');const d=document.createElement('div');d.className=`toast t-${t}`;d.innerHTML=`${{s:'✅',e:'❌',w:'⏳'}[t]||'✅'} ${m}`;c.appendChild(d);setTimeout(()=>d.remove(),3000);}
+document.addEventListener('click',e=>{if(!e.target.closest('.rpick'))document.querySelectorAll('.rpick-dd.show').forEach(d=>d.classList.remove('show'));});
+
+init();
+</script>
+</body>
+</html>

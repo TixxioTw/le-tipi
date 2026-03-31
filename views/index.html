@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Le Tipi — La Tribu de Torcé</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="login-split">
+    <div class="login-left">
+      <button class="equipe-btn" onclick="openEquipe()">Équipe TIPI</button>
+      <div class="login-illustration"><div class="tipi-visual">⛺</div></div>
+      <div class="login-left-text">
+        <h1>LE TIPI</h1>
+        <p class="subtitle">La Tribu de Torcé</p>
+      </div>
+      <div class="login-features">
+        <div class="login-feature"><div class="feat-icon">🔒</div><div class="feat-text"><h4>Espace privé et sécurisé</h4><p>Réservé aux familles de l'association</p></div></div>
+        <div class="login-feature"><div class="feat-icon">📸</div><div class="feat-text"><h4>Activités en temps réel</h4><p>Photos et actualités de vos enfants</p></div></div>
+        <div class="login-feature"><div class="feat-icon">💬</div><div class="feat-text"><h4>Commentaires et réactions</h4><p>Échangez avec les animateurs</p></div></div>
+      </div>
+      <span class="footer-text">© 2026 La Tribu de Torcé</span>
+    </div>
+    <div class="login-right">
+      <div class="login-form-container">
+        <h2>Bienvenue !</h2>
+        <p class="form-subtitle">Entrez votre code d'accès personnel</p>
+        <div id="error-code" class="error-msg"></div>
+        <form onsubmit="loginByCode(event)">
+          <div class="code-digits">
+            <input type="text" class="code-digit" maxlength="1" inputmode="numeric" data-index="0">
+            <input type="text" class="code-digit" maxlength="1" inputmode="numeric" data-index="1">
+            <input type="text" class="code-digit" maxlength="1" inputmode="numeric" data-index="2">
+            <input type="text" class="code-digit" maxlength="1" inputmode="numeric" data-index="3">
+            <input type="text" class="code-digit" maxlength="1" inputmode="numeric" data-index="4">
+            <input type="text" class="code-digit" maxlength="1" inputmode="numeric" data-index="5">
+          </div>
+          <p class="code-counter" id="code-counter">0/6 chiffres</p>
+          <button type="submit" class="btn bf btn-full" id="btn-code" disabled>Accéder au Tipi →</button>
+        </form>
+        <p class="footer-text">© 2026 La Tribu de Torcé</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="equipe-overlay" id="equipe-overlay">
+    <div class="equipe-box">
+      <button class="back-link" onclick="closeEquipe()">← Retour</button>
+      <h2>🏕️ Équipe TIPI</h2>
+      <p class="equipe-sub">Accès administrateur uniquement.</p>
+      <div id="error-equipe" class="error-msg"></div>
+      <form onsubmit="loginEquipe(event)">
+        <div class="fg"><label>Identifiant</label><input type="text" id="equipe-id" placeholder="prenom.nom" autocomplete="username" required></div>
+        <div class="fg"><label>Mot de passe</label><input type="password" id="equipe-pw" autocomplete="current-password" required></div>
+        <button type="submit" class="btn bf btn-full" id="btn-equipe" style="margin-top:4px">Se connecter</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const digits = document.querySelectorAll('.code-digit');
+    const btnCode = document.getElementById('btn-code');
+
+    digits.forEach((d,i) => {
+      d.addEventListener('input', e => {
+        d.value = d.value.replace(/[^0-9]/g,'');
+        if(d.value && i<5) digits[i+1].focus();
+        upd();
+      });
+      d.addEventListener('keydown', e => {
+        if(e.key==='Backspace' && !d.value && i>0){ digits[i-1].focus(); digits[i-1].value=''; upd(); }
+      });
+      d.addEventListener('focus', () => d.select());
+      d.addEventListener('paste', e => {
+        e.preventDefault();
+        const p = (e.clipboardData.getData('text')||'').replace(/[^0-9]/g,'');
+        for(let j=0;j<p.length&&(i+j)<6;j++) digits[i+j].value=p[j];
+        digits[Math.min(i+p.length,5)].focus(); upd();
+      });
+    });
+
+    function upd(){
+      let n=0; digits.forEach(d=>{if(d.value){n++;d.classList.add('filled');}else d.classList.remove('filled');});
+      document.getElementById('code-counter').textContent=`${n}/6 chiffres`;
+      btnCode.disabled=n<6;
+    }
+
+    async function loginByCode(e){
+      e.preventDefault();
+      const code = Array.from(digits).map(d=>d.value).join('');
+      if(code.length!==6) return;
+      btnCode.innerHTML='<span class="spinner"></span>'; btnCode.disabled=true;
+      try{
+        const r=await fetch('/api/auth/code',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+        const d=await r.json();
+        if(d.success) window.location.href='/blog';
+        else{ showErr('error-code',d.error); clr(); }
+      }catch{ showErr('error-code','Erreur de connexion'); clr(); }
+      btnCode.innerHTML='Accéder au Tipi →'; btnCode.disabled=true;
+    }
+
+    function clr(){ digits.forEach(d=>{d.value='';d.classList.remove('filled');}); digits[0].focus(); upd(); }
+
+    function openEquipe(){ document.getElementById('equipe-overlay').classList.add('active'); document.getElementById('equipe-id').focus(); }
+    function closeEquipe(){ document.getElementById('equipe-overlay').classList.remove('active'); }
+    document.getElementById('equipe-overlay').addEventListener('click',e=>{if(e.target===document.getElementById('equipe-overlay'))closeEquipe();});
+
+    async function loginEquipe(e){
+      e.preventDefault();
+      const btn=document.getElementById('btn-equipe'); btn.innerHTML='<span class="spinner"></span>'; btn.disabled=true;
+      try{
+        const r=await fetch('/api/auth/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiant:document.getElementById('equipe-id').value,password:document.getElementById('equipe-pw').value})});
+        const d=await r.json();
+        if(d.success) window.location.href='/blog';
+        else showErr('error-equipe',d.error);
+      }catch{ showErr('error-equipe','Erreur'); }
+      btn.innerHTML='Se connecter'; btn.disabled=false;
+    }
+
+    function showErr(id,msg){const el=document.getElementById(id);el.textContent=msg;el.style.display='block';setTimeout(()=>el.style.display='none',4000);}
+
+    fetch('/api/auth/me').then(r=>r.json()).then(d=>{if(d.user)window.location.href='/blog';}).catch(()=>{});
+    digits[0].focus();
+  </script>
+</body>
+</html>

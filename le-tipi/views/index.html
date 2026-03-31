@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Le Tipi — La Tribu de Torcé</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="login-split">
+
+    <!-- ===== LEFT PANEL ===== -->
+    <div class="login-left">
+      <button class="equipe-btn" onclick="openEquipe()">Équipe TIPI</button>
+
+      <div class="login-illustration">
+        <div class="tipi-visual">⛺</div>
+      </div>
+
+      <div class="login-left-text">
+        <h1>LE TIPI</h1>
+        <p class="subtitle">La Tribu de Torcé</p>
+      </div>
+
+      <div class="login-features">
+        <div class="login-feature">
+          <div class="feat-icon">🔒</div>
+          <div class="feat-text">
+            <h4>Espace privé et sécurisé</h4>
+            <p>Réservé aux familles de l'association</p>
+          </div>
+        </div>
+        <div class="login-feature">
+          <div class="feat-icon">📸</div>
+          <div class="feat-text">
+            <h4>Activités en temps réel</h4>
+            <p>Photos et actualités de vos enfants</p>
+          </div>
+        </div>
+        <div class="login-feature">
+          <div class="feat-icon">💬</div>
+          <div class="feat-text">
+            <h4>Commentaires et réactions</h4>
+            <p>Échangez avec les animateurs</p>
+          </div>
+        </div>
+      </div>
+
+      <span class="footer-text">© 2026 La Tribu de Torcé · Développement & hébergement : La Tribu de Torcé</span>
+    </div>
+
+    <!-- ===== RIGHT PANEL — Code login ===== -->
+    <div class="login-right">
+      <div class="login-form-container">
+        <h2>Bienvenue !</h2>
+        <p class="form-subtitle">Entrez votre code d'accès personnel</p>
+
+        <div id="error-code" class="error-msg"></div>
+
+        <form onsubmit="loginByCode(event)" id="code-form">
+          <div class="code-digits">
+            <input type="text" class="code-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="off" data-index="0">
+            <input type="text" class="code-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="off" data-index="1">
+            <input type="text" class="code-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="off" data-index="2">
+            <input type="text" class="code-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="off" data-index="3">
+            <input type="text" class="code-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="off" data-index="4">
+            <input type="text" class="code-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="off" data-index="5">
+          </div>
+          <p class="code-counter" id="code-counter">0/6 chiffres</p>
+
+          <button type="submit" class="btn btn-forest btn-full" id="btn-code" disabled>
+            Accéder au Tipi →
+          </button>
+        </form>
+
+        <p class="footer-text">© 2026 La Tribu de Torcé · Développement & hébergement : La Tribu de Torcé</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== EQUIPE TIPI OVERLAY ===== -->
+  <div class="equipe-overlay" id="equipe-overlay">
+    <div class="equipe-box">
+      <button class="back-link" onclick="closeEquipe()">← Retour</button>
+      <h2>🏕️ Équipe TIPI</h2>
+      <p class="form-subtitle">Espace réservé aux animateurs et à l'administration.</p>
+
+      <div id="error-equipe" class="error-msg"></div>
+
+      <form onsubmit="loginEquipe(event)">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="equipe-email" placeholder="prenom.nom@tipi.latribudetorce.fr" required>
+        </div>
+        <div class="form-group">
+          <label>Mot de passe</label>
+          <input type="password" id="equipe-password" placeholder="Votre mot de passe" required>
+        </div>
+        <button type="submit" class="btn btn-forest btn-full" id="btn-equipe" style="margin-top:8px">
+          Se connecter
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ===== CODE DIGIT INPUTS =====
+    const digits = document.querySelectorAll('.code-digit');
+    const codeCounter = document.getElementById('code-counter');
+    const btnCode = document.getElementById('btn-code');
+
+    digits.forEach((digit, i) => {
+      digit.addEventListener('input', (e) => {
+        const val = e.target.value.replace(/[^0-9]/g, '');
+        e.target.value = val;
+
+        if (val && i < 5) {
+          digits[i + 1].focus();
+        }
+        updateCodeState();
+      });
+
+      digit.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !e.target.value && i > 0) {
+          digits[i - 1].focus();
+          digits[i - 1].value = '';
+          updateCodeState();
+        }
+      });
+
+      digit.addEventListener('focus', () => {
+        digit.select();
+      });
+
+      // Handle paste
+      digit.addEventListener('paste', (e) => {
+        e.preventDefault();
+        const paste = (e.clipboardData.getData('text') || '').replace(/[^0-9]/g, '');
+        for (let j = 0; j < paste.length && (i + j) < 6; j++) {
+          digits[i + j].value = paste[j];
+        }
+        const lastFilled = Math.min(i + paste.length, 5);
+        digits[lastFilled].focus();
+        updateCodeState();
+      });
+    });
+
+    function updateCodeState() {
+      let filled = 0;
+      digits.forEach(d => {
+        if (d.value) {
+          filled++;
+          d.classList.add('filled');
+        } else {
+          d.classList.remove('filled');
+        }
+      });
+      codeCounter.textContent = `${filled}/6 chiffres`;
+      btnCode.disabled = filled < 6;
+    }
+
+    function getCode() {
+      return Array.from(digits).map(d => d.value).join('');
+    }
+
+    // ===== LOGIN BY CODE =====
+    async function loginByCode(e) {
+      e.preventDefault();
+      const code = getCode();
+      if (code.length !== 6) return;
+
+      btnCode.innerHTML = '<span class="spinner"></span>';
+      btnCode.disabled = true;
+
+      try {
+        const res = await fetch('/api/auth/code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code })
+        });
+        const data = await res.json();
+        if (data.success) {
+          window.location.href = '/blog';
+        } else {
+          showError('error-code', data.error || 'Code invalide');
+          clearCode();
+        }
+      } catch {
+        showError('error-code', 'Erreur de connexion');
+        clearCode();
+      }
+
+      btnCode.innerHTML = 'Accéder au Tipi →';
+      btnCode.disabled = true;
+    }
+
+    function clearCode() {
+      digits.forEach(d => { d.value = ''; d.classList.remove('filled'); });
+      digits[0].focus();
+      updateCodeState();
+    }
+
+    // ===== EQUIPE TIPI LOGIN =====
+    function openEquipe() {
+      document.getElementById('equipe-overlay').classList.add('active');
+      setTimeout(() => document.getElementById('equipe-email').focus(), 100);
+    }
+
+    function closeEquipe() {
+      document.getElementById('equipe-overlay').classList.remove('active');
+    }
+
+    // Close on overlay click
+    document.getElementById('equipe-overlay').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('equipe-overlay')) closeEquipe();
+    });
+
+    // Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeEquipe();
+    });
+
+    async function loginEquipe(e) {
+      e.preventDefault();
+      const email = document.getElementById('equipe-email').value;
+      const password = document.getElementById('equipe-password').value;
+      const btn = document.getElementById('btn-equipe');
+
+      btn.innerHTML = '<span class="spinner"></span>';
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/auth/animateur', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (data.success) {
+          window.location.href = '/blog';
+        } else {
+          showError('error-equipe', data.error || 'Identifiants incorrects');
+        }
+      } catch {
+        showError('error-equipe', 'Erreur de connexion');
+      }
+
+      btn.innerHTML = 'Se connecter';
+      btn.disabled = false;
+    }
+
+    function showError(id, msg) {
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      el.style.display = 'block';
+      setTimeout(() => el.style.display = 'none', 4000);
+    }
+
+    // ===== AUTO-REDIRECT IF LOGGED IN =====
+    fetch('/api/auth/me').then(r => r.json()).then(data => {
+      if (data.user) {
+        window.location.href = '/blog';
+      }
+    }).catch(() => {});
+
+    // Focus first digit
+    digits[0].focus();
+  </script>
+</body>
+</html>
